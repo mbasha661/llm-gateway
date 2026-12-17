@@ -1,0 +1,31 @@
+{
+  "providers": [
+    {
+      "name": "groq",
+      "base_url": "https://api.groq.com/openai/v1",
+      "model": "openai/gpt-oss-20b",
+      "api_key_env": "GROQ_API_KEY",
+      "timeout_seconds": 15
+    },
+    {
+      "name": "ollama",
+      "base_url": "http://localhost:11434/v1",
+      "model": "llama3.2",
+      "timeout_seconds": 60
+    }
+  ],
+  "teams": [
+    {
+      "name": "demo",
+      "api_key": "change-me-demo-key",
+      "requests_per_minute": 30,
+      "daily_request_budget": 500,
+      "daily_token_budget": 200000
+    }
+  ],
+  "rate_limit": {
+    "backend": "memory",
+    "redis_url": null,
+    "namespace": "llm-gateway"
+  }
+}

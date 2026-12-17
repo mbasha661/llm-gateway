@@ -1,0 +1,11 @@
+# Runtime
+fastapi>=0.110
+uvicorn>=0.27
+httpx>=0.27
+prometheus-client>=0.19
+
+# Optional: only needed when rate_limit.backend = "redis"
+# redis>=5.0
+
+# Tests
+pytest>=8.0

@@ -1,0 +1,12 @@
+................................                                         [100%]
+=============================== warnings summary ===============================
+../.local/lib/python3.10/site-packages/fastapi/telemetry/_api.py:10
+  /home/sandbox/.local/lib/python3.10/site-packages/fastapi/telemetry/_api.py:10: DeprecationWarning: The opentelemetry._logs module is deprecated since version 1.46.0 and will be removed in a future release. Use opentelemetry.logs instead.
+    from opentelemetry._logs import Logger, LoggerProvider, SeverityNumber
+
+../.local/lib/python3.10/site-packages/fastapi/testclient.py:1
+  /home/sandbox/.local/lib/python3.10/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+32 passed, 2 warnings in 13.20s

@@ -1,0 +1,92 @@
+
+==============================================================================
+SCENARIO 1 - the first provider answers HTTP 503
+==============================================================================
+  status   : 200
+  served by: ollama
+  attempts : 2
+  failovers: 1
+  chain    : groq(http_503) > ollama(ok)
+  latency  : 18.0 ms end to end
+  answer   : [ollama-local] fallback answer for: In one short sentence, what does a gateway do?
+  gateway log lines:
+    {"attempt": 1, "detail": "groq-simulated is down (simulated 503)", "event": "provider_attempt", "latency_ms": 11.7, "level": "INFO", "outcome": "http_503", "provider": "groq", "request_id": "0248270ae23c47eea599cbf3c2819ec8", "status": 503, "ts": "2026-12-17T03:34:33.621+00:00"}
+    {"detail": "groq-simulated is down (simulated 503)", "event": "provider_failover", "from_provider": "groq", "level": "INFO", "reason": "http_503", "request_id": "0248270ae23c47eea599cbf3c2819ec8", "to_provider": "ollama", "ts": "2026-12-17T03:34:33.621+00:00"}
+    {"attempt": 2, "event": "provider_attempt", "latency_ms": 2.5, "level": "INFO", "outcome": "ok", "provider": "ollama", "request_id": "0248270ae23c47eea599cbf3c2819ec8", "status": 200, "ts": "2026-12-17T03:34:33.624+00:00"}
+    {"event": "request_complete", "failovers": 1, "latency_ms": 15.1, "level": "INFO", "provider": "ollama", "request_id": "0248270ae23c47eea599cbf3c2819ec8", "team": "demo", "tokens": 21, "ts": "2026-12-17T03:34:33.624+00:00"}
+  metrics:
+    gateway_requests_total{provider="ollama",status="ok",team="demo"} 1.0
+    gateway_provider_attempts_total{outcome="http_503",provider="groq"} 1.0
+    gateway_provider_attempts_total{outcome="ok",provider="ollama"} 1.0
+    gateway_failovers_total{from_provider="groq",reason="http_503",to_provider="ollama"} 1.0
+  RESULT   : PASS - expected the call served by 'ollama' after 'groq(http_503)'
+
+==============================================================================
+SCENARIO 2 - the first provider's host refuses the connection
+==============================================================================
+  status   : 200
+  served by: ollama
+  attempts : 2
+  failovers: 1
+  chain    : groq(connect_error) > ollama(ok)
+  latency  : 18.4 ms end to end
+  answer   : [ollama-local] fallback answer for: In one short sentence, what does a gateway do?
+  gateway log lines:
+    {"attempt": 1, "detail": "ConnectError: All connection attempts failed", "event": "provider_attempt", "latency_ms": 10.3, "level": "INFO", "outcome": "connect_error", "provider": "groq", "request_id": "ae697fc7f55848cfb44cee5f5f0a5c74", "status": null, "ts": "2026-12-17T03:34:34.212+00:00"}
+    {"detail": "ConnectError: All connection attempts failed", "event": "provider_failover", "from_provider": "groq", "level": "INFO", "reason": "connect_error", "request_id": "ae697fc7f55848cfb44cee5f5f0a5c74", "to_provider": "ollama", "ts": "2026-12-17T03:34:34.212+00:00"}
+    {"attempt": 2, "event": "provider_attempt", "latency_ms": 3.3, "level": "INFO", "outcome": "ok", "provider": "ollama", "request_id": "ae697fc7f55848cfb44cee5f5f0a5c74", "status": 200, "ts": "2026-12-17T03:34:34.216+00:00"}
+    {"event": "request_complete", "failovers": 1, "latency_ms": 14.5, "level": "INFO", "provider": "ollama", "request_id": "ae697fc7f55848cfb44cee5f5f0a5c74", "team": "demo", "tokens": 21, "ts": "2026-12-17T03:34:34.216+00:00"}
+  metrics:
+    gateway_requests_total{provider="ollama",status="ok",team="demo"} 1.0
+    gateway_provider_attempts_total{outcome="connect_error",provider="groq"} 1.0
+    gateway_provider_attempts_total{outcome="ok",provider="ollama"} 1.0
+    gateway_failovers_total{from_provider="groq",reason="connect_error",to_provider="ollama"} 1.0
+  RESULT   : PASS - expected the call served by 'ollama' after 'groq(connect_error)'
+
+==============================================================================
+SCENARIO 3 - a real call to Groq, with the local provider as backup
+==============================================================================
+  status   : 200
+  served by: groq
+  attempts : 1
+  failovers: 0
+  chain    : groq(ok)
+  latency  : 381.3 ms end to end
+  answer   : A gateway forwards traffic between two networks or protocols.
+  gateway log lines:
+    {"attempt": 1, "event": "provider_attempt", "latency_ms": 377.9, "level": "INFO", "outcome": "ok", "provider": "groq", "request_id": "22a70e5ce4e5492f8a7cf2bb2da1aecf", "status": 200, "ts": "2026-12-17T03:34:35.501+00:00"}
+    {"event": "request_complete", "failovers": 0, "latency_ms": 378.5, "level": "INFO", "provider": "groq", "request_id": "22a70e5ce4e5492f8a7cf2bb2da1aecf", "team": "demo", "tokens": 178, "ts": "2026-12-17T03:34:35.501+00:00"}
+  metrics:
+    gateway_requests_total{provider="groq",status="ok",team="demo"} 1.0
+    gateway_provider_attempts_total{outcome="ok",provider="groq"} 1.0
+  RESULT   : PASS - expected the call served by 'groq'
+
+==============================================================================
+SCENARIO 4 - Groq is given a bad key, so it answers HTTP 401
+==============================================================================
+  status   : 200
+  served by: ollama
+  attempts : 2
+  failovers: 1
+  chain    : groq(http_401) > ollama(ok)
+  latency  : 65.7 ms end to end
+  answer   : [ollama-local] fallback answer for: In one short sentence, what does a gateway do?
+  gateway log lines:
+    {"attempt": 1, "detail": "Invalid API Key", "event": "provider_attempt", "latency_ms": 59.4, "level": "INFO", "outcome": "http_401", "provider": "groq", "request_id": "aea80dce99be4cd2b41cf3742cb03fe6", "status": 401, "ts": "2026-12-17T03:34:36.086+00:00"}
+    {"detail": "Invalid API Key", "event": "provider_failover", "from_provider": "groq", "level": "INFO", "reason": "http_401", "request_id": "aea80dce99be4cd2b41cf3742cb03fe6", "to_provider": "ollama", "ts": "2026-12-17T03:34:36.087+00:00"}
+    {"attempt": 2, "event": "provider_attempt", "latency_ms": 2.9, "level": "INFO", "outcome": "ok", "provider": "ollama", "request_id": "aea80dce99be4cd2b41cf3742cb03fe6", "status": 200, "ts": "2026-12-17T03:34:36.090+00:00"}
+    {"event": "request_complete", "failovers": 1, "latency_ms": 63.0, "level": "INFO", "provider": "ollama", "request_id": "aea80dce99be4cd2b41cf3742cb03fe6", "team": "demo", "tokens": 21, "ts": "2026-12-17T03:34:36.090+00:00"}
+  metrics:
+    gateway_requests_total{provider="ollama",status="ok",team="demo"} 1.0
+    gateway_provider_attempts_total{outcome="http_401",provider="groq"} 1.0
+    gateway_provider_attempts_total{outcome="ok",provider="ollama"} 1.0
+    gateway_failovers_total{from_provider="groq",reason="http_401",to_provider="ollama"} 1.0
+  RESULT   : PASS - expected the call served by 'ollama' after 'groq(http_401)'
+
+==============================================================================
+  PASS  primary returns HTTP 503
+  PASS  primary refuses the connection
+  PASS  real Groq answers
+  PASS  real Groq rejects the key
+  4/4 scenarios passed
+==============================================================================

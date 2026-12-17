@@ -1,0 +1,8 @@
+# Point Prometheus at the gateway. No Grafana dashboards are included.
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: llm-gateway
+    static_configs:
+      - targets: ["localhost:8080"]
