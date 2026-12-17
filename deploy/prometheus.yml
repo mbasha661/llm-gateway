@@ -1,8 +1,19 @@
-# Point Prometheus at the gateway. No Grafana dashboards are included.
+# Prometheus for the llm-gateway stack. Read by the prometheus service in
+# deploy/docker-compose.yml.
+#
+# The gateway is not a container in that compose file: it runs on the host
+# (uvicorn gateway.main:create_app --factory --port 8080), so Prometheus reaches
+# it through host.docker.internal, which compose maps to the host gateway.
+# If you run Prometheus directly on the host instead of in compose, change the
+# target below to localhost:8080.
 global:
   scrape_interval: 15s
+  evaluation_interval: 15s
 
 scrape_configs:
   - job_name: llm-gateway
+    metrics_path: /metrics
     static_configs:
-      - targets: ["localhost:8080"]
+      - targets: ["host.docker.internal:8080"]
+        labels:
+          service: llm-gateway

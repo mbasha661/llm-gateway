@@ -1,0 +1,15 @@
+# Grafana reads this at startup: one Prometheus data source, fixed uid, so the
+# provisioned dashboard's ${datasource} variable can select it by name.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: true
+    jsonData:
+      httpMethod: POST
+      timeInterval: 15s

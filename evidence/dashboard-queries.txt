@@ -1,0 +1,25 @@
+# verify_dashboard_queries.py on 2026-12-17 11:53 IST; prometheus, version 3.17.0 (branch: HEAD, revision: 09044a3c117f4690a75518ae0ef591a9c7181939); three local gateway instances on ports 18080-18082, 55s of traffic
+id   panel                                      query   series  sample values
+1    Gateway scraped                            ok      3       ['1', '1', '1']
+2    Requests / sec                             ok      1       ['4.1973929012345685']
+3    Failovers / min                            ok      1       ['169.08362962962963']
+4    Failovers per request                      ok      1       ['0.6713715411613528']
+5    p95 upstream latency                       ok      1       ['0.0475']
+6    Rate limited / min                         ok      1       ['82.41309259259258']
+7    Failovers by reason                        ok      1       ['2.8181611111111113']
+8    Failovers by route                         ok      2       ['1.443124074074074', '1.375037037037037']
+9    Failovers in the selected range            ok      2       ['86.58744444444444', '82.50222222222222']
+10   Provider attempts by outcome               ok      5       ['1.443124074074074', '1.443124074074074', '1.379456790123457']
+11   Upstream latency percentiles by provider   ok      5       ['0.025', '0.025', '0.025']
+11   Upstream latency percentiles by provider   ok      5       ['0.047499999999999994', '0.047499999999999994', '0.0475']
+11   Upstream latency percentiles by provider   ok      5       ['0.0495', '0.04950000000000001', '0.04950000000000001']
+12   Latency bucket counts                      ok      10      ['7.01602962962963', '7.01602962962963', '7.01602962962963']
+13   Average latency by provider                ok      5       ['0.002947296024095489', '0.0020178904698822', '0.002604575250001062']
+14   Requests by status                         ok      3       ['1.443200925925926', '1.379530864197531', '1.3751111111111112']
+15   Requests by serving provider               ok      3       ['1.443200925925926', '1.379530864197531', '1.3751111111111112']
+16   Rate-limited requests by kind              ok      1       ['1.3736734567901236']
+17   Upstream tokens per second                 ok      1       ['60.61551481481482']
+18   Configured provider chain (startup)        ok      6       ['1', '1', '1']
+19   Gateway build info (startup)               ok      3       ['1', '1', '1']
+
+result: all 21 panel queries returned data

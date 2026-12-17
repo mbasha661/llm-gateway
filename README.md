@@ -16,19 +16,21 @@ Python, FastAPI, httpx, Prometheus. Groq and Ollama out of the box, any OpenAI-c
 | Budgets | Optional daily request and daily token ceilings per team |
 | Two rate-limit backends | In-process memory (default, no Redis needed) or Redis, shared across replicas |
 | Observability | Prometheus text metrics, structured JSON logs with a request id on every line |
+| Dashboard | Provisioned Grafana dashboard over those metrics, plus a Prometheus scrape config and a compose file for both, in `deploy/` |
 | Tests | 32 tests, including failover over real sockets |
 
 ## What is not built
 
 Stated plainly, because a portfolio project that overstates itself is worse than a small one that does not.
 
-- **No Grafana dashboards.** The metrics endpoint is there; the dashboards are not. Point Prometheus at `/metrics` (a scrape config is in `deploy/prometheus.yml`) and build panels from the metric list below.
 - **No OpenTelemetry tracing.** Metrics and logs only. No spans, no collector.
 - **No streaming.** `stream: true` is refused with a 400 and a message that says so. Proxying SSE is a different design (failover mid-stream is not safe to fake) and it is not here.
 - **No retry inside a provider.** One attempt per provider per request. A failure moves on to the next provider; it does not retry the same one.
 - **No persistence with the memory backend.** Daily counters reset when the process restarts. Use the Redis backend if that matters.
 - **No admin API, no key issuing, no UI.** Teams and keys live in the config file.
 - **Not deployed anywhere.** It runs locally; nothing is hosted.
+- **The Grafana dashboard has never been rendered.** The dashboard JSON, the scrape config and the compose file are in `deploy/` and are checked as described there, but Grafana was not available here, so no one has seen these panels on screen. There is no screenshot.
+- **The Prometheus + Grafana stack has not been started.** No Docker in the environment this was built in. The files are validated, not run.
 - **No Docker image in this repo.** Docker was not available in the environment where this was built, so no Dockerfile was added unbuilt and untested.
 
 ## Quickstart
@@ -164,6 +166,38 @@ The two gauges are set at startup, so a scrape is never empty and the chain is v
 
 The two that answer "did the fallback work": `gateway_failovers_total` counting up, and `gateway_provider_attempts_total` showing the failed attempt and the successful one in the same request.
 
+## Grafana dashboard
+
+The dashboard is in the repo as code, not as a screenshot:
+
+```
+deploy/
+  docker-compose.yml                     Prometheus + Grafana, dashboard provisioned
+  prometheus.yml                         scrape config for the gateway's /metrics
+  grafana/provisioning/datasources/      Prometheus data source
+  grafana/provisioning/dashboards/       dashboard provider: loads every JSON in the folder
+  grafana/dashboards/llm-gateway.json    the dashboard, 19 panels over the metrics above
+```
+
+```bash
+uvicorn gateway.main:create_app --factory --port 8080    # the gateway, on the host
+cd deploy && GRAFANA_ADMIN_PASSWORD='pick-something' docker compose up -d
+```
+
+Grafana comes up at <http://localhost:3000> with the **LLM Gateway** dashboard
+already in place: no import step, Prometheus wired as the default data source.
+The panels cover fallback (failovers by reason and by route, attempts by outcome),
+latency (p50/p95/p99 per provider, bucket counts, averages), traffic (requests by
+status and serving provider, tokens), limits (rate-limited by kind) and startup
+configuration (the provider chain and build info). Every query uses only the
+metric names and labels in the table above.
+
+[`deploy/README.md`](deploy/README.md) has the details, including what was
+verified (`scripts/check_dashboard.py`, `promtool check config`, and every panel
+query executed against a real Prometheus scraping real gateway instances) and what
+was not (Grafana never ran here, so the dashboard has not been seen rendered, and
+the compose stack was never started).
+
 ## Evidence that the fallback is real
 
 `python3 scripts/demo_fallback.py` starts the actual gateway as a uvicorn process, points it at real HTTP servers, and makes each provider fail for real. Full output is in [`evidence/fallback-demo.txt`](evidence/fallback-demo.txt). Summary from the run captured here:
@@ -217,14 +251,15 @@ gateway/
   metrics.py     Prometheus registry
   main.py        FastAPI app: auth, limits, proxy, /healthz, /metrics
 tests/           32 tests against real stub servers
-scripts/         demo_fallback.py - makes failover happen and prints the evidence
-deploy/          prometheus.yml scrape example
-evidence/        captured demo output and test run
+scripts/         demo_fallback.py - makes failover happen and prints the evidence;
+                 check_dashboard.py and verify_dashboard_queries.py - dashboard checks
+deploy/          prometheus.yml, docker-compose.yml, Grafana provisioning + dashboard JSON
+evidence/        captured demo output, test run and dashboard query check
 ```
 
 ## What I would build next
 
-1. Grafana dashboard JSON over these metrics, since the metric names already answer the questions an on-call engineer asks.
-2. Streaming with failover only before the first token is sent, and a clear error after it.
-3. Per-provider cost accounting, so a team budget is in money and not just tokens.
-4. A circuit breaker: after N consecutive failures, skip a provider for 30 seconds instead of paying its timeout on every call.
+1. Streaming with failover only before the first token is sent, and a clear error after it.
+2. Per-provider cost accounting, so a team budget is in money and not just tokens.
+3. A circuit breaker: after N consecutive failures, skip a provider for 30 seconds instead of paying its timeout on every call.
+4. Alert rules next to the dashboard (failover rate, all providers down, rate-limit share), so the dashboard has something watching it.

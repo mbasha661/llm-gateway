@@ -1,0 +1,55 @@
+# Prometheus + Grafana for the llm-gateway, with the dashboard provisioned.
+#
+#   cd deploy && GRAFANA_ADMIN_PASSWORD='pick-something' docker compose up -d
+#
+# Then run the gateway on the host on port 8080 (see the README quickstart),
+# open http://localhost:3000 (dashboards > LLM Gateway), and check
+# http://localhost:9090/targets for the llm-gateway scrape target.
+#
+# The gateway itself is not a service here: it runs from the repo with uvicorn,
+# and Prometheus scrapes it through host.docker.internal.
+name: llm-gateway
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    container_name: llm-gateway-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    extra_hosts:
+      # Lets the container reach the gateway on the host as host.docker.internal,
+      # including on Linux, where that name is not defined by default.
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.3.3
+    container_name: llm-gateway-grafana
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/llm-gateway.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+volumes:
+  prometheus-data:
+  grafana-data:
